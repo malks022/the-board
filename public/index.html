@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Board — by Malcolm Fernandes</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#06080f; --surface:#0b0e18; --card:#0f1220; --raised:#161b2e;
+  --border:rgba(255,255,255,0.07); --border-m:rgba(255,255,255,0.14); --border-b:rgba(255,255,255,0.24);
+  --white:#f0f2ff; --off-white:#c8ccdd; --muted:#545870; --soft:#8890aa;
+  --red:#e8253a; --red-glow:rgba(232,37,58,0.18);
+  --blue:#2563eb; --blue-lt:#5b9bff; --blue-glow:rgba(91,155,255,0.2); --ice:#a8c4ff;
+  --g-main:linear-gradient(135deg,#2563eb,#5b9bff);
+  --g-hot:linear-gradient(135deg,#e8253a,#ff6070);
+  --g-mixed:linear-gradient(135deg,#1d4ed8,#e8253a);
+  --radius:14px; --radius-sm:9px;
+}
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--white); font-family:'Instrument Sans',sans-serif; min-height:100vh; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+body::after { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"); pointer-events:none; z-index:9000; opacity:.28; }
+.orbs { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.orb  { position:absolute; border-radius:50%; filter:blur(110px); animation:drift ease-in-out infinite alternate; }
+.orb1 { width:600px;height:600px;background:#1a3daa;opacity:.13;top:-220px;left:-160px;animation-duration:20s; }
+.orb2 { width:450px;height:450px;background:#8b0e1a;opacity:.09;bottom:-160px;right:-90px;animation-duration:25s;animation-delay:-10s; }
+.orb3 { width:340px;height:340px;background:#0d1f6e;opacity:.11;top:55%;left:45%;animation-duration:17s;animation-delay:-5s; }
+.orb4 { width:270px;height:270px;background:#c41c2e;opacity:.06;top:28%;left:6%;animation-duration:28s;animation-delay:-14s; }
+@keyframes drift { from{transform:translate(0,0) scale(1);} to{transform:translate(35px,-25px) scale(1.06);} }
+.shell { position:relative; z-index:1; max-width:700px; margin:0 auto; padding:0 20px 80px; }
+.phase { display:none; }
+.phase.active { display:block; }
+
+/* LANDING */
+#phaseLanding { padding-top:52px; }
+.logo-row { display:flex; align-items:center; gap:10px; margin-bottom:44px; }
+.logo-icon { width:30px;height:30px;flex-shrink:0;background:var(--g-mixed);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);animation:rotateSlow 10s linear infinite; }
+@keyframes rotateSlow { to{transform:rotate(360deg);} }
+.logo-text { font-family:'Syne',sans-serif;font-size:14px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--off-white); }
+.eyebrow { display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border:1px solid var(--border-m);border-radius:999px;padding:5px 14px;margin-bottom:20px; }
+.eyebrow-dot { width:5px;height:5px;border-radius:50%;background:var(--blue-lt);animation:blink 2s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1;}50%{opacity:.3;} }
+.hero-h1 { font-family:'Syne',sans-serif;font-size:clamp(30px,5.5vw,50px);font-weight:800;line-height:1.1;letter-spacing:-.5px;margin-bottom:18px; }
+.accent-blue { background:var(--g-main);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.accent-red  { background:var(--g-hot); -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.hero-desc { font-size:15px;line-height:1.72;color:var(--soft);max-width:500px;margin-bottom:36px; }
+.steps-row { display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:36px; }
+.step-item { padding:15px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;border-right:1px solid var(--border); }
+.step-item:last-child { border-right:none; }
+.step-num { width:24px;height:24px;border-radius:7px;background:var(--g-main);color:#fff;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center; }
+.step-label { font-size:11px;color:var(--muted);line-height:1.4; }
+.welcome-card { background:var(--card);border:1px solid var(--border-m);border-radius:var(--radius);padding:26px;margin-bottom:20px;position:relative;overflow:hidden; }
+.welcome-card::before { content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g-mixed); }
+.welcome-lbl { font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--blue-lt);margin-bottom:4px; }
+.welcome-title { font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px; }
+.welcome-desc { font-size:13.5px;color:var(--soft);line-height:1.7; }
+.btn-cta { display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;border:none;border-radius:var(--radius);background:var(--g-mixed);color:#fff;font-family:'Syne',sans-serif;font-size:18px;font-weight:800;letter-spacing:2px;cursor:pointer;transition:transform .2s,box-shadow .2s;position:relative;z-index:2;box-shadow:0 4px 24px rgba(37,99,235,.35); }
+.btn-cta:hover { transform:translateY(-2px);box-shadow:0 16px 48px rgba(37,99,235,.4); }
+.btn-cta:active { transform:translateY(0); }
+.credit-line { text-align:center;margin-top:28px;font-size:12px;color:var(--muted); }
+.credit-line strong { background:var(--g-mixed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700; }
+
+/* INTERVIEW */
+#phaseInterview { padding-top:40px; }
+.int-header { margin-bottom:22px; }
+.int-label { font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--blue-lt);margin-bottom:8px;display:flex;align-items:center;gap:8px; }
+.int-label::before { content:'';display:inline-block;width:14px;height:1px;background:var(--blue-lt); }
+.int-h2 { font-family:'Syne',sans-serif;font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.15;margin-bottom:6px; }
+.int-h2 em { font-style:normal;background:var(--g-mixed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.int-sub { font-size:13px;color:var(--muted);line-height:1.6; }
+.prog-wrap { height:3px;background:var(--raised);border-radius:999px;margin-bottom:28px;overflow:hidden; }
+.prog-fill  { height:100%;background:var(--g-main);border-radius:999px;transition:width .5s ease; }
+.gen-state { display:none;text-align:center;padding:52px 0; }
+.gen-state.active { display:block; }
+.gen-spin { width:40px;height:40px;border:2px solid var(--border-m);border-top-color:var(--blue-lt);border-radius:50%;margin:0 auto 18px;animation:rotateSlow .8s linear infinite; }
+.gen-txt { font-size:13px;color:var(--muted);font-style:italic; }
+.q-card { background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:14px;animation:slideUp .35s ease both; }
+@keyframes slideUp { from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);} }
+.q-num-row { display:flex;align-items:center;gap:8px;margin-bottom:10px; }
+.q-badge { width:22px;height:22px;border-radius:6px;background:var(--g-main);color:#fff;font-family:'Syne',sans-serif;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+.q-num-txt { font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted); }
+.q-text { font-family:'Syne',sans-serif;font-size:clamp(16px,3vw,20px);font-weight:700;line-height:1.3;color:var(--white);margin-bottom:8px; }
+.q-hint { font-size:12px;color:var(--muted);font-style:italic;margin-bottom:12px;line-height:1.5; }
+textarea { width:100%;background:var(--surface);border:1px solid var(--border-m);border-radius:var(--radius-sm);padding:12px 14px;color:var(--white);font-family:'Instrument Sans',sans-serif;font-size:14px;line-height:1.6;resize:none;outline:none;min-height:86px;transition:border-color .2s,box-shadow .2s; }
+textarea:focus { border-color:var(--blue-lt);box-shadow:0 0 0 3px var(--blue-glow); }
+textarea::placeholder { color:var(--muted);font-style:italic; }
+.int-nav { display:flex;gap:10px;margin-top:12px; }
+.btn-next { flex:1;padding:13px;border:none;border-radius:var(--radius-sm);background:var(--g-mixed);color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:transform .15s,opacity .15s; }
+.btn-next:hover { transform:translateY(-1px);opacity:.88; }
+.btn-back { padding:13px 16px;border-radius:var(--radius-sm);border:1px solid var(--border-m);background:transparent;color:var(--soft);font-size:13px;font-family:'Instrument Sans',sans-serif;cursor:pointer;transition:all .15s;flex-shrink:0; }
+.btn-back:hover { border-color:var(--border-b);color:var(--white); }
+.btn-back.invisible { visibility:hidden; }
+.summary-box { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-top:16px; }
+.sum-title { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px; }
+.sum-row { display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-bottom:8px;font-size:12.5px;line-height:1.5; }
+.sum-row:last-child { margin-bottom:0; }
+.sum-q { color:var(--muted); }
+.sum-a { color:var(--soft); }
+
+/* LOADING */
+#phaseLoading { padding-top:80px;text-align:center; }
+.load-lbl { font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:32px; }
+.personas-ring { display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:40px; }
+.pr-item { display:flex;flex-direction:column;align-items:center;gap:7px; }
+.pr-avi { width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;border:1.5px solid;background:var(--card);animation:prPulse 1.8s ease-in-out infinite; }
+.pr-name { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted); }
+@keyframes prPulse { 0%,100%{transform:scale(1);opacity:.4;}50%{transform:scale(1.1);opacity:1;} }
+.pr-item:nth-child(1) .pr-avi{border-color:var(--blue-lt);animation-delay:0s;}
+.pr-item:nth-child(2) .pr-avi{border-color:var(--red);animation-delay:.25s;}
+.pr-item:nth-child(3) .pr-avi{border-color:#7eb8ff;animation-delay:.5s;}
+.pr-item:nth-child(4) .pr-avi{border-color:var(--off-white);animation-delay:.75s;}
+.pr-item:nth-child(5) .pr-avi{border-color:#ff7080;animation-delay:1s;}
+.load-msg { font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--soft);margin-bottom:14px;transition:opacity .3s; }
+.load-track { width:200px;height:2px;background:var(--raised);border-radius:999px;margin:0 auto;overflow:hidden; }
+.load-fill  { height:100%;background:var(--g-mixed);border-radius:999px;animation:trackFill 2.2s ease-in-out infinite; }
+@keyframes trackFill { 0%{width:0%;margin-left:0;}50%{width:70%;margin-left:15%;}100%{width:0%;margin-left:100%;} }
+
+/* RESULTS */
+#phaseResults { padding-top:40px; }
+.res-topbar { display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px; }
+.res-h { font-family:'Syne',sans-serif;font-size:clamp(26px,5vw,36px);font-weight:800;line-height:1; }
+.res-h span { background:var(--g-hot);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.btn-restart { padding:8px 16px;border-radius:999px;border:1px solid var(--border-m);background:transparent;color:var(--muted);font-size:12px;font-family:'Instrument Sans',sans-serif;cursor:pointer;transition:all .2s; }
+.btn-restart:hover { border-color:var(--border-b);color:var(--white); }
+.ctx-strip { background:var(--card);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:var(--radius);padding:13px 16px;font-size:13px;color:var(--soft);line-height:1.6;margin-bottom:24px; }
+.ctx-strip strong { color:var(--ice); }
+.sec-div { display:flex;align-items:center;gap:14px;margin:28px 0 18px; }
+.sec-div-line { flex:1;height:1px;background:var(--border); }
+.sec-div-lbl { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap; }
+.r-card { background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;animation:slideUp .4s ease both;transition:border-color .2s; }
+.r-card:hover { border-color:var(--border-m); }
+.r-card-head { display:flex;align-items:center;justify-content:space-between;padding:15px 16px;cursor:pointer;gap:12px;user-select:none; }
+.r-card-left { display:flex;align-items:center;gap:10px; }
+.r-avi { width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0; }
+.r-role { font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:2px; }
+.r-tag { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:2px 7px;border-radius:4px;display:inline-block; }
+.r-toggle { background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px;flex-shrink:0; }
+.r-body { padding:0 16px 16px; }
+.r-body.collapsed { display:none; }
+.r-verdict { font-size:13px;font-style:italic;color:rgba(240,242,255,.6);line-height:1.7;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border); }
+.r-bullets { list-style:none;display:flex;flex-direction:column;gap:8px; }
+.r-bullets li { font-size:12.5px;color:rgba(240,242,255,.5);padding-left:17px;position:relative;line-height:1.55; }
+.r-arr { position:absolute;left:0;font-size:11px; }
+.c-researcher{border-left:3px solid var(--blue-lt);}
+.c-sceptic   {border-left:3px solid var(--red);}
+.c-strategist{border-left:3px solid #7eb8ff;}
+.c-operator  {border-left:3px solid var(--off-white);}
+.c-creative  {border-left:3px solid #ff7080;}
+.peer-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px; }
+.peer-panel { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;animation:slideUp .4s ease both; }
+.peer-letter { font-family:'Syne',sans-serif;font-size:24px;margin-bottom:8px; }
+.peer-agree { font-size:11px;color:rgba(120,180,255,.8);line-height:1.55;margin-bottom:6px;padding-left:14px;position:relative; }
+.peer-agree::before { content:'✓';position:absolute;left:0;font-size:10px; }
+.peer-chal { font-size:11px;color:rgba(255,120,120,.75);line-height:1.55;padding-left:14px;position:relative; }
+.peer-chal::before { content:'⚡';position:absolute;left:0;font-size:10px; }
+.ch-card { background:var(--card);border:1px solid var(--border-m);border-radius:var(--radius);padding:26px;position:relative;overflow:hidden;animation:slideUp .5s ease both;margin-bottom:36px; }
+.ch-card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--g-mixed); }
+.ch-card::after  { content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top right,rgba(37,99,235,.04),transparent 60%);pointer-events:none; }
+.ch-eye { font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--blue-lt);margin-bottom:14px;display:flex;align-items:center;gap:10px; }
+.ch-eye::after { content:'';flex:1;height:1px;background:rgba(91,155,255,.18); }
+.ch-tensions { font-size:13px;font-style:italic;color:var(--muted);line-height:1.75;padding:12px 15px;background:rgba(255,255,255,.02);border-left:3px solid var(--raised);border-radius:0 7px 7px 0;margin-bottom:20px; }
+.ch-opts { display:flex;flex-direction:column;gap:13px;margin-bottom:20px; }
+.ch-opt-row { display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start; }
+.ch-opt-num { width:36px;height:36px;border-radius:10px;background:var(--g-main);color:#fff;font-family:'Syne',sans-serif;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px; }
+.ch-opt-title { font-size:14px;font-weight:600;color:var(--white);margin-bottom:3px; }
+.ch-opt-desc  { font-size:12.5px;color:rgba(240,242,255,.45);line-height:1.6; }
+.rec-box { background:linear-gradient(135deg,rgba(37,99,235,.08),rgba(232,37,58,.06));border:1px solid rgba(91,155,255,.22);border-radius:11px;padding:18px;position:relative;margin-bottom:14px; }
+.rec-lbl { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--blue-lt);margin-bottom:8px; }
+.rec-txt  { font-size:13.5px;line-height:1.78;color:rgba(240,242,255,.85); }
+.copy-btn { position:absolute;top:14px;right:14px;padding:4px 11px;border-radius:5px;border:1px solid rgba(91,155,255,.25);background:rgba(91,155,255,.08);color:var(--blue-lt);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;transition:background .15s; }
+.copy-btn:hover { background:rgba(91,155,255,.16); }
+.db-box { background:rgba(232,37,58,.04);border:1px solid rgba(232,37,58,.16);border-radius:11px;padding:15px 18px; }
+.db-lbl { font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:10px; }
+.db-list { list-style:none;display:flex;flex-direction:column;gap:6px; }
+.db-list li { font-size:12px;color:rgba(255,140,140,.7);padding-left:18px;position:relative;line-height:1.55; }
+.db-list li::before { content:'⚠';position:absolute;left:0;font-size:10px; }
+.footer { margin-top:48px;padding:28px 0 12px;border-top:1px solid var(--border);text-align:center; }
+.footer-logo { font-family:'Syne',sans-serif;font-size:18px;font-weight:800;letter-spacing:4px;margin-bottom:4px;background:var(--g-mixed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.footer-by { font-size:11px;color:var(--muted);margin-bottom:8px; }
+.footer-by strong { background:var(--g-mixed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700; }
+.footer-q { font-size:11px;color:var(--muted);font-style:italic; }
+@media(max-width:480px){
+  .steps-row{grid-template-columns:repeat(2,1fr);}
+  .step-item:nth-child(2){border-right:none;}
+  .step-item:nth-child(3){border-top:1px solid var(--border);}
+  .step-item:nth-child(4){border-top:1px solid var(--border);border-right:none;}
+  .peer-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="orbs">
+  <div class="orb orb1"></div><div class="orb orb2"></div>
+  <div class="orb orb3"></div><div class="orb orb4"></div>
+</div>
+<div class="shell">
+
+  <!-- LANDING -->
+  <div id="phaseLanding" class="phase active">
+    <div class="logo-row">
+      <div class="logo-icon"></div>
+      <div class="logo-text">The Board</div>
+    </div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span>AI-Powered Decision Engine</div>
+    <h1 class="hero-h1">Every big decision<br>deserves <span class="accent-blue">five expert</span><br><span class="accent-red">minds.</span></h1>
+    <p class="hero-desc">Answer a short interview so the Board understands your full situation. Five AI personas deliberate in parallel — then a Chairman delivers a clear, reasoned verdict.</p>
+    <div class="steps-row">
+      <div class="step-item"><div class="step-num">1</div><div class="step-label">Describe your decision</div></div>
+      <div class="step-item"><div class="step-num">2</div><div class="step-label">Answer 5 questions</div></div>
+      <div class="step-item"><div class="step-num">3</div><div class="step-label">Board deliberates</div></div>
+      <div class="step-item"><div class="step-num">4</div><div class="step-label">Receive the verdict</div></div>
+    </div>
+    <div class="welcome-card">
+      <div class="welcome-lbl">Ready to use</div>
+      <div class="welcome-title">No setup needed — just begin</div>
+      <div class="welcome-desc">The Board is fully powered and ready. Simply describe your decision and the interview will begin. Your conversation is private and never stored.</div>
+    </div>
+    <button class="btn-cta" onclick="startInterview()">⬡ &nbsp;BEGIN YOUR INTERVIEW&nbsp; ⬡</button>
+    <div class="credit-line">Designed &amp; built by <strong>Malcolm Fernandes</strong></div>
+  </div>
+
+  <!-- INTERVIEW -->
+  <div id="phaseInterview" class="phase">
+    <div class="int-header">
+      <div class="int-label">Interview in Progress</div>
+      <h2 class="int-h2">Let's build your <em>full picture.</em></h2>
+      <p class="int-sub" id="intSub">Answer honestly — the more context, the sharper the Board's verdict.</p>
+    </div>
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:12%"></div></div>
+    <div class="gen-state" id="genState"><div class="gen-spin"></div><div class="gen-txt">Crafting your personalised interview questions…</div></div>
+    <div id="qArea"></div>
+    <div class="int-nav" id="intNav">
+      <button class="btn-back invisible" id="backBtn" onclick="prevQ()">← Back</button>
+      <button class="btn-next" id="nextBtn" onclick="nextQ()">Next →</button>
+    </div>
+    <div class="summary-box" id="sumBox" style="display:none">
+      <div class="sum-title">Your answers so far</div>
+      <div id="sumItems"></div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="phaseLoading" class="phase">
+    <div class="load-lbl">Board is convening</div>
+    <div class="personas-ring">
+      <div class="pr-item"><div class="pr-avi">🔬</div><div class="pr-name">Researcher</div></div>
+      <div class="pr-item"><div class="pr-avi">⚡</div><div class="pr-name">Sceptic</div></div>
+      <div class="pr-item"><div class="pr-avi">🎯</div><div class="pr-name">Strategist</div></div>
+      <div class="pr-item"><div class="pr-avi">🔧</div><div class="pr-name">Operator</div></div>
+      <div class="pr-item"><div class="pr-avi">💡</div><div class="pr-name">Creative</div></div>
+    </div>
+    <div class="load-msg" id="loadMsg">The Board is convening…</div>
+    <div class="load-track"><div class="load-fill"></div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="phaseResults" class="phase">
+    <div class="res-topbar">
+      <div class="res-h">Board <span>Verdict</span></div>
+      <button class="btn-restart" onclick="restart()">← Start Over</button>
+    </div>
+    <div class="ctx-strip" id="ctxStrip"></div>
+    <div class="sec-div"><div class="sec-div-line"></div><div class="sec-div-lbl">Five Perspectives</div><div class="sec-div-line"></div></div>
+    <div id="boardCards"></div>
+    <div class="sec-div"><div class="sec-div-line"></div><div class="sec-div-lbl">Peer Review</div><div class="sec-div-line"></div></div>
+    <div class="peer-grid" id="peerGrid"></div>
+    <div class="sec-div"><div class="sec-div-line"></div><div class="sec-div-lbl">Chairman's Synthesis</div><div class="sec-div-line"></div></div>
+    <div class="ch-card" id="chCard"></div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-logo">THE BOARD</div>
+    <div class="footer-by">Designed &amp; built by <strong>Malcolm Fernandes</strong></div>
+    <div class="footer-q">"Decision boards work best when they surface tension, not consensus."</div>
+  </div>
+</div>
+
+<script>
+var currentQ=0,questions=[],answers={},userTopic='';
+var PERSONAS=[
+  {key:'researcher',role:'The Researcher',tag:'Evidence First',emoji:'🔬',col:'var(--blue-lt)',cls:'c-researcher',pl:'C'},
+  {key:'sceptic',   role:'The Sceptic',   tag:'Challenge Everything',emoji:'⚡',col:'var(--red)',    cls:'c-sceptic',   pl:'A'},
+  {key:'strategist',role:'The Strategist',tag:'Long View',      emoji:'🎯',col:'#7eb8ff',       cls:'c-strategist',pl:'E'},
+  {key:'operator',  role:'The Operator',  tag:'Execution Reality',emoji:'🔧',col:'var(--off-white)',cls:'c-operator',  pl:'B'},
+  {key:'creative',  role:'The Creative',  tag:'Third Path',     emoji:'💡',col:'#ff7080',       cls:'c-creative',  pl:'D'}
+];
+var LOAD_MSGS=['The Board is convening…','Researcher examining the evidence…','Sceptic sharpening the critique…','Strategist zooming out to year three…','Operator stress-testing execution…','Creative finding the third path…','Chairman reviewing all perspectives…','Synthesising the final verdict…'];
+var loadTimer;
+
+function showPhase(id){
+  document.querySelectorAll('.phase').forEach(function(p){p.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Calls our Netlify serverless function — no API key needed client-side
+async function callAPI(prompt,maxTok){
+  maxTok=maxTok||1200;
+  var res=await fetch('/.netlify/functions/board',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:maxTok,messages:[{role:'user',content:prompt}]})
+  });
+  if(!res.ok){var e=await res.json().catch(function(){return{};});throw new Error((e.error&&e.error.message)||'Server error '+res.status);}
+  var d=await res.json();
+  return d.content[0].text.trim().replace(/```json|```/g,'').trim();
+}
+
+var Q0={text:'What decision or challenge are you facing?',hint:'Be as open or specific as you like — career, business, finances, relationships, life choices…',placeholder:'e.g. I\'m thinking about leaving my job to start my own business, but I\'m not sure if the timing is right…'};
+
+function startInterview(){
+  questions=[];answers={};userTopic='';currentQ=0;
+  document.getElementById('sumBox').style.display='none';
+  document.getElementById('progFill').style.width='12%';
+  document.getElementById('backBtn').classList.add('invisible');
+  document.getElementById('nextBtn').textContent='Next →';
+  document.getElementById('intSub').textContent='Answer honestly — the more context, the sharper the Board\'s verdict.';
+  document.getElementById('intNav').style.display='flex';
+  document.getElementById('genState').classList.remove('active');
+  showPhase('phaseInterview');
+  renderQ(Q0,0);
+}
+
+function renderQ(q,idx){
+  var total=idx===0?6:(questions.length+1);
+  var saved=idx===0?(answers.topic||''):(answers['q'+idx]||'');
+  document.getElementById('qArea').innerHTML=
+    '<div class="q-card">'+
+      '<div class="q-num-row"><div class="q-badge">'+(idx+1)+'</div>'+
+      '<div class="q-num-txt">Question '+(idx+1)+' of '+total+'</div></div>'+
+      '<div class="q-text">'+q.text+'</div>'+
+      (q.hint?'<div class="q-hint">'+q.hint+'</div>':'')+
+      '<textarea id="qAns" rows="4" placeholder="'+(q.placeholder||'Share as much or as little as you like…')+'">'+saved+'</textarea>'+
+    '</div>';
+  setTimeout(function(){var t=document.getElementById('qAns');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},80);
+}
+
+function nextQ(){
+  var ta=document.getElementById('qAns');
+  var ans=ta?ta.value.trim():'';
+  if(!ans){shakeBtn('nextBtn');return;}
+  if(currentQ===0){userTopic=ans;answers.topic=ans;genFollowUps(ans);return;}
+  answers['q'+currentQ]=ans;
+  if(currentQ-1<questions.length)questions[currentQ-1].answer=ans;
+  if(currentQ>=questions.length){
+    buildSummary();
+    document.getElementById('intNav').style.display='none';
+    document.getElementById('qArea').innerHTML='';
+    document.getElementById('progFill').style.width='100%';
+    summonBoard();return;
+  }
+  currentQ++;
+  renderQ(questions[currentQ-1],currentQ);
+  updateProg();
+  document.getElementById('backBtn').classList.remove('invisible');
+  if(currentQ===questions.length){
+    document.getElementById('nextBtn').textContent='Summon the Board →';
+    buildSummary();document.getElementById('sumBox').style.display='block';
+  } else {document.getElementById('sumBox').style.display='none';document.getElementById('nextBtn').textContent='Next →';}
+}
+
+function prevQ(){
+  var ta=document.getElementById('qAns');var ans=ta?ta.value:'';
+  if(currentQ===0)return;
+  if(currentQ===1)answers.topic=ans;else answers['q'+currentQ]=ans;
+  if(currentQ===1){currentQ=0;renderQ(Q0,0);document.getElementById('backBtn').classList.add('invisible');document.getElementById('nextBtn').textContent='Next →';document.getElementById('progFill').style.width='12%';document.getElementById('sumBox').style.display='none';return;}
+  currentQ--;renderQ(questions[currentQ-1],currentQ);document.getElementById('nextBtn').textContent='Next →';document.getElementById('sumBox').style.display='none';updateProg();
+  if(currentQ===1)document.getElementById('backBtn').classList.remove('invisible');
+}
+
+async function genFollowUps(topic){
+  document.getElementById('qArea').innerHTML='';document.getElementById('intNav').style.display='none';
+  document.getElementById('genState').classList.add('active');document.getElementById('sumBox').style.display='none';
+  var prompt='You are an expert interviewer preparing context for a 5-persona decision-making board. A person wrote:\n\n"'+topic+'"\n\nGenerate exactly 5 concise open-ended follow-up questions. Cover:\n1. Current situation/background\n2. What they have already considered or tried\n3. Their biggest fear or constraint\n4. What success looks like to them\n5. Any important personal or practical factor\n\nMake each under 20 words, conversational, specific to THIS topic.\n\nRespond ONLY with valid JSON:\n{"questions":[{"text":"...","hint":"...","placeholder":"..."},{"text":"...","hint":"...","placeholder":"..."},{"text":"...","hint":"...","placeholder":"..."},{"text":"...","hint":"...","placeholder":"..."},{"text":"...","hint":"...","placeholder":"..."}]}';
+  try{
+    var raw=await callAPI(prompt,900);var parsed=JSON.parse(raw);
+    questions=parsed.questions.map(function(q){return{text:q.text,hint:q.hint,placeholder:q.placeholder,answer:''};});
+    document.getElementById('genState').classList.remove('active');document.getElementById('intNav').style.display='flex';
+    document.getElementById('intSub').textContent='Great. Now 5 more questions — the Board needs the full picture.';
+    currentQ=1;renderQ(questions[0],1);document.getElementById('progFill').style.width='26%';
+    document.getElementById('backBtn').classList.remove('invisible');document.getElementById('nextBtn').textContent='Next →';
+  }catch(err){document.getElementById('genState').classList.remove('active');document.getElementById('intNav').style.display='flex';alert('Error: '+err.message);}
+}
+
+function updateProg(){var total=questions.length+1;var pct=Math.round(((currentQ+1)/(total+1))*100);document.getElementById('progFill').style.width=Math.min(pct,90)+'%';}
+
+function buildSummary(){
+  var el=document.getElementById('sumItems');el.innerHTML='';
+  var rows=[{q:'Your decision',a:userTopic}];
+  questions.forEach(function(q,i){rows.push({q:q.text,a:answers['q'+(i+1)]||''});});
+  rows.forEach(function(row){if(!row.a)return;var d=document.createElement('div');d.className='sum-row';d.innerHTML='<div class="sum-q">'+row.q+'</div><div class="sum-a">'+row.a.substring(0,110)+(row.a.length>110?'…':'')+'</div>';el.appendChild(d);});
+}
+
+function shakeBtn(id){var el=document.getElementById(id);el.style.transform='translateX(-5px)';setTimeout(function(){el.style.transform='translateX(5px)';},70);setTimeout(function(){el.style.transform='translateX(0)';},140);}
+
+function personaPrompt(p,ctx){
+  var inst={researcher:'You are a rigorous analyst. Examine with evidence-first thinking. What do we actually know? What assumptions are embedded? What critical information is missing?',sceptic:'You are a constructive sceptic. Stress-test hard. What could go wrong? What is being overlooked? Make the strongest case AGAINST the likely direction. Do not soften it.',strategist:'You are a long-term strategist. How does this look in 12 months and 3 years? What are compounding effects? What is the highest-leverage move?',operator:'You are a practical operator. Focus on execution reality. What does implementation look like? Real blockers, costs, fastest credible path?',creative:'You are a lateral thinker. Find the option nobody considered. Is there a third path? A reframe that dissolves the tension entirely?'};
+  return inst[p.key]+'\n\nFull user interview context:\n'+ctx+'\n\nRespond in EXACT JSON (no markdown):\n{"verdict":"2 compelling sentences","bullets":["finding 1","finding 2","finding 3"],"peer_agree":"1-2 sentences: what you agree with from other perspectives","peer_challenge":"1-2 sentences: what you push back on"}';
+}
+
+function chairmanPrompt(ctx,results){
+  var sums=PERSONAS.map(function(p,i){return p.role+': '+results[i].verdict;}).join('\n');
+  return 'You are the chairman of a rigorous 5-persona decision board. Your experts said:\n\n'+sums+'\n\nFull user context:\n'+ctx+'\n\nGive a decisive chairman ruling. Respond in EXACT JSON (no markdown):\n{"tensions":"2 sentences on key tensions","options":[{"title":"Option title","desc":"2-3 sentences"},{"title":"...","desc":"..."},{"title":"...","desc":"..."}],"recommendation":"3-5 sentences of clear bold personalised recommendation","dealbreakers":["warning 1","warning 2","warning 3"]}';
+}
+
+function buildCtx(){var parts=['Decision / challenge: '+userTopic];questions.forEach(function(q,i){var a=answers['q'+(i+1)];if(a)parts.push(q.text+'\n'+a);});return parts.join('\n\n');}
+
+async function summonBoard(){
+  showPhase('phaseLoading');var mi=0;var lm=document.getElementById('loadMsg');lm.textContent=LOAD_MSGS[0];
+  loadTimer=setInterval(function(){mi=(mi+1)%LOAD_MSGS.length;lm.style.opacity='0';setTimeout(function(){lm.textContent=LOAD_MSGS[mi];lm.style.opacity='1';},280);},2400);
+  var ctx=buildCtx();
+  try{
+    var results=await Promise.all(PERSONAS.map(function(p){return callAPI(personaPrompt(p,ctx)).then(function(r){return JSON.parse(r);});}));
+    var chairman=await callAPI(chairmanPrompt(ctx,results),1400).then(function(r){return JSON.parse(r);});
+    clearInterval(loadTimer);renderResults(results,chairman);showPhase('phaseResults');
+  }catch(err){
+    clearInterval(loadTimer);showPhase('phaseInterview');
+    document.getElementById('intNav').style.display='flex';
+    alert('Error: '+err.message);
+  }
+}
+
+function renderResults(results,chairman){
+  document.getElementById('ctxStrip').innerHTML='<strong>Your decision:</strong> '+userTopic;
+  var cardsEl=document.getElementById('boardCards');cardsEl.innerHTML='';
+  PERSONAS.forEach(function(p,i){
+    var r=results[i];var card=document.createElement('div');card.className='r-card '+p.cls;card.style.animationDelay=(i*0.09)+'s';
+    var bullets=r.bullets.map(function(b){return '<li><span class="r-arr" style="color:'+p.col+'">→</span>'+b+'</li>';}).join('');
+    card.innerHTML='<div class="r-card-head" onclick="toggleCard(this)"><div class="r-card-left"><div class="r-avi" style="background:'+p.col+'18;border:1.5px solid '+p.col+'44">'+p.emoji+'</div><div><div class="r-role">'+p.role+'</div><div class="r-tag" style="background:'+p.col+'14;color:'+p.col+'">'+p.tag+'</div></div></div><button class="r-toggle" tabindex="-1">▼</button></div><div class="r-body"><div class="r-verdict">'+r.verdict+'</div><ul class="r-bullets">'+bullets+'</ul></div>';
+    cardsEl.appendChild(card);
+  });
+  var peerEl=document.getElementById('peerGrid');peerEl.innerHTML='';
+  PERSONAS.forEach(function(p,i){var r=results[i];var panel=document.createElement('div');panel.className='peer-panel';panel.style.animationDelay=(i*0.07)+'s';panel.innerHTML='<div class="peer-letter" style="color:'+p.col+'">'+p.pl+'</div><div class="peer-agree">'+r.peer_agree+'</div><div class="peer-chal">'+r.peer_challenge+'</div>';peerEl.appendChild(panel);});
+  var opts=chairman.options.map(function(o,i){return '<div class="ch-opt-row"><div class="ch-opt-num">'+(i+1)+'</div><div><div class="ch-opt-title">'+o.title+'</div><div class="ch-opt-desc">'+o.desc+'</div></div></div>';}).join('');
+  var dbs=chairman.dealbreakers.map(function(d){return '<li>'+d+'</li>';}).join('');
+  document.getElementById('chCard').innerHTML='<div class="ch-eye">⬡ Chairman\'s Synthesis</div><div class="ch-tensions">'+chairman.tensions+'</div><div class="ch-opts">'+opts+'</div><div class="rec-box"><button class="copy-btn" onclick="copyRec()">Copy</button><div class="rec-lbl">⬡ Recommendation</div><div class="rec-txt" id="recTxt">'+chairman.recommendation+'</div></div><div class="db-box"><div class="db-lbl">⚠ Deal-Breakers to Address First</div><ul class="db-list">'+dbs+'</ul></div>';
+}
+
+function toggleCard(head){var body=head.nextElementSibling;body.classList.toggle('collapsed');head.querySelector('.r-toggle').textContent=body.classList.contains('collapsed')?'▶':'▼';}
+function copyRec(){var el=document.getElementById('recTxt');if(!el)return;navigator.clipboard.writeText(el.innerText).then(function(){var btn=document.querySelector('.copy-btn');if(!btn)return;btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);});}
+function restart(){questions=[];answers={};userTopic='';currentQ=0;showPhase('phaseLanding');}
+</script>
+</body>
+</html>
